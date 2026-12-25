@@ -97,6 +97,19 @@ export const Sound = {
   fall() {
     tone(700, 0.55, { type: 'sine', to: 120, vol: 0.25 });
   },
+  tap() {
+    tone(520, 0.07, { type: 'triangle', vol: 0.14 });
+  },
+  page() {
+    noise(0.16, { from: 1800, to: 500, vol: 0.1 });
+  },
+  camera() {
+    noise(0.05, { from: 3000, to: 1500, vol: 0.3 });
+    tone(1200, 0.06, { type: 'square', vol: 0.08, delay: 0.07 });
+  },
+  sticker() {
+    [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.2, delay: i * 0.08 }));
+  },
   bonus() {
     [659, 880, 1319].forEach((f, i) => tone(f, 0.16, { type: 'square', vol: 0.09, delay: i * 0.06 }));
   },

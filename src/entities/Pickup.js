@@ -1,4 +1,6 @@
-// מטבע וכוכב לאיסוף.
+import { paintSticker } from '../ui/StickerArt.js';
+
+// מטבע, כוכב ומדבקה לאיסוף.
 export function paintStar(g, x, y, outer, inner, color, alpha = 1) {
   g.fillStyle(color, alpha);
   const pts = [];
@@ -15,15 +17,20 @@ export function paintStar(g, x, y, outer, inner, color, alpha = 1) {
 }
 
 export class Pickup {
-  constructor(scene, kind, x, y) {
+  constructor(scene, kind, x, y, stickerId) {
     this.scene = scene;
     this.kind = kind;
     this.x = x;
     this.y = y;
     this.taken = false;
-    this.r = kind === 'star' ? 30 : 24;
+    this.r = kind === 'coin' ? 24 : 32;
     const g = scene.add.graphics().setDepth(22).setPosition(x, y);
-    if (kind === 'star') {
+    if (kind === 'sticker') {
+      g.fillStyle(0xffffff, 0.3);
+      g.fillCircle(0, 0, 38);
+      paintSticker(g, stickerId, 0, 0, 0.85);
+      scene.tweens.add({ targets: g, y: y - 7, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    } else if (kind === 'star') {
       g.fillStyle(0xffffff, 0.35);
       g.fillCircle(0, 0, 24);
       paintStar(g, 0, 1.5, 19, 9, 0xe59a1f);
@@ -52,12 +59,13 @@ export class Pickup {
 
   take() {
     this.taken = true;
+    this.scene.tweens.killTweensOf(this.g);
     this.scene.tweens.add({
       targets: this.g,
       y: this.y - 34,
-      scale: this.kind === 'star' ? 2 : 1.6,
+      scale: this.kind === 'coin' ? 1.6 : 2,
       alpha: 0,
-      duration: this.kind === 'star' ? 420 : 260,
+      duration: this.kind === 'coin' ? 260 : 420,
       ease: 'Quad.Out',
       onComplete: () => this.g.setVisible(false),
     });

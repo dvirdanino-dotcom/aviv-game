@@ -9,6 +9,8 @@ import { Particles } from '../entities/Particles.js';
 import { Pickup } from '../entities/Pickup.js';
 import { Sound } from '../systems/Sound.js';
 import { Save } from '../systems/SaveManager.js';
+import { Progress } from '../systems/Progress.js';
+import { STICKERS } from '../data/stickers.js';
 import { VIEW } from '../view.js';
 
 const STEP = 1 / 120;
@@ -33,6 +35,10 @@ export class RideScene extends Phaser.Scene {
     this.clock = 0;
     this.firstJump = false;
     this.falls = new Map();
+    this.track = track;
+    this.photoSpots = [];
+    this.gotSticker = false;
+    this.gotPhoto = false;
     this.flipHinted = false;
     Save.set('track', this.trackId);
     this.finishSent = false;
@@ -53,6 +59,8 @@ export class RideScene extends Phaser.Scene {
       else if (item.type === 'wind') this.winds.push(this.makeWind(item.x));
       else if (item.type === 'finish') this.paintFinish(item.x);
       else if (item.type === 'coins') this.addCoins(item);
+      else if (item.type === 'sticker') this.addSticker(item);
+      else if (item.type === 'photo') this.photoSpots.push(this.makePhotoSpot(item.x));
       else if (item.type === 'star') this.pickups.push(new Pickup(this, 'star', item.x, this.terrain.heightAt(item.x) - item.lift));
     }
 
@@ -74,7 +82,7 @@ export class RideScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer) => {
       Sound.unlock();
       // הפינה של כפתור ההשתקה לא מקפיצה
-      if (pointer.y / VIEW.zoom < 100 && pointer.x / VIEW.zoom < 70) return;
+      if (pointer.y / VIEW.zoom < 74 && pointer.x / VIEW.zoom < 104) return;
       this.bike.press();
     });
     this.input.on('pointerup', () => this.bike.release());
@@ -172,6 +180,10 @@ export class RideScene extends Phaser.Scene {
       if (p.touches(bike)) this.collect(p);
     }
 
+    for (const spot of this.photoSpots) {
+      if (!spot.done && bike.x >= spot.x) this.takePhoto(spot);
+    }
+
     if (!bike.finished && bike.x >= this.terrain.finishX) {
       bike.finished = true;
       Sound.finish();
@@ -180,20 +192,20 @@ export class RideScene extends Phaser.Scene {
     }
     if (bike.finished && !this.finishSent && bike.speed < 60) {
       this.finishSent = true;
-      const best = Save.get('best', {});
-      const prev = best[this.trackId] ?? { coins: 0, stars: 0 };
-      const record = this.coins > prev.coins && prev.coins > 0;
-      best[this.trackId] = { coins: Math.max(prev.coins, this.coins), stars: Math.max(prev.stars, this.stars) };
-      Save.set('best', best);
+      const result = Progress.record(this.trackId, { coins: this.coins, stars: this.stars });
+      const state = Progress.track(this.trackId);
       const index = TRACK_ORDER.indexOf(this.trackId);
-      const nextId = TRACK_ORDER[(index + 1) % TRACK_ORDER.length];
       this.game.events.emit('ride-finished', {
         coins: this.coins,
         stars: this.stars,
-        best: best[this.trackId].coins,
-        record,
-        nextId: nextId === this.trackId ? null : nextId,
-        isLast: index === TRACK_ORDER.length - 1,
+        best: result.best,
+        record: result.record,
+        stickerId: this.track.sticker,
+        hasSticker: state.sticker,
+        newSticker: this.gotSticker,
+        photo: this.track.photo,
+        hasPhoto: state.photo,
+        nextId: TRACK_ORDER[index + 1] ?? null,
       });
     }
   }
@@ -210,7 +222,13 @@ export class RideScene extends Phaser.Scene {
 
   collect(p) {
     p.take();
-    if (p.kind === 'star') {
+    if (p.kind === 'sticker') {
+      this.gotSticker = true;
+      Progress.grant(this.trackId, 'sticker');
+      Sound.sticker();
+      this.sparks.confetti(p.x, p.y, 40);
+      this.game.events.emit('ride-toast', `מדבקה חדשה: ${STICKERS[this.track.sticker].name}!`);
+    } else if (p.kind === 'star') {
       this.stars += 1;
       Sound.star();
       this.sparks.confetti(p.x, p.y, 18);
@@ -222,6 +240,39 @@ export class RideScene extends Phaser.Scene {
       this.streakT = 0.5;
       this.game.events.emit('ride-coins', this.coins);
     }
+  }
+
+  addSticker(item) {
+    // מדבקה שכבר נמצאה לא מופיעה שוב
+    if (!this.track.sticker || Progress.track(this.trackId).sticker) return;
+    const y = this.terrain.heightAt(item.x) - item.lift;
+    this.pickups.push(new Pickup(this, 'sticker', item.x, y, this.track.sticker));
+  }
+
+  makePhotoSpot(x) {
+    const y = this.terrain.heightAt(x);
+    const g = this.add.graphics().setDepth(12);
+    g.fillStyle(PAL.wood);
+    g.fillRoundedRect(x - 2.5, y - 70, 5, 74, 2);
+    g.fillStyle(0xffffff);
+    g.fillRoundedRect(x - 22, y - 96, 44, 34, 8);
+    g.fillStyle(PAL.outline);
+    g.fillRoundedRect(x - 14, y - 86, 28, 18, 4);
+    g.fillRoundedRect(x - 6, y - 90, 12, 6, 2);
+    g.fillStyle(0x6ec3e6);
+    g.fillCircle(x, y - 77, 5.5);
+    g.fillStyle(0xffffff);
+    g.fillCircle(x - 1.5, y - 78.5, 1.6);
+    return { x, done: false };
+  }
+
+  takePhoto(spot) {
+    spot.done = true;
+    this.gotPhoto = true;
+    const fresh = Progress.grant(this.trackId, 'photo');
+    this.cameras.main.flash(220, 255, 255, 255);
+    Sound.camera();
+    if (fresh) this.game.events.emit('ride-toast', 'צילום נוף ליומן!');
   }
 
   // רמז חד-פעמי: אחרי המראה מרמפה מציעים לנסות סלטה

@@ -108,8 +108,11 @@ export class RideBackgroundScene extends Phaser.Scene {
 
   update(_time, delta) {
     const ride = this.scene.get('Ride');
-    const camX = ride.camX ?? 0;
-    const dy = Phaser.Math.Clamp((ride.camDrop ?? 0) * 1, -400, 900);
+    const riding = ride.sys.isActive();
+    // כשלא רוכבים (מפה, יומן) הרקע זז לאט מעצמו
+    this.idleX = (this.idleX ?? 0) + delta * 0.03;
+    const camX = riding ? (ride.camX ?? 0) : this.idleX * 10;
+    const dy = riding ? Phaser.Math.Clamp(ride.camDrop ?? 0, -400, 900) : 0;
     this.far.g.setPosition(-((camX * 0.05) % this.far.period), this.horizon + 4 - dy * 0.015);
     this.mid.g.setPosition(-((camX * 0.18) % this.mid.period), this.horizon + 30 - dy * 0.04);
     for (const c of this.clouds) {

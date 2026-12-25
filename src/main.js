@@ -10,6 +10,8 @@ import { BootScene } from './scenes/BootScene.js';
 import { RideBackgroundScene } from './scenes/RideBackgroundScene.js';
 import { RideScene } from './scenes/RideScene.js';
 import { RideHudScene } from './scenes/RideHudScene.js';
+import { MapScene } from './scenes/MapScene.js';
+import { JournalScene } from './scenes/JournalScene.js';
 
 async function start() {
   try {
@@ -30,7 +32,7 @@ async function start() {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { activePointers: 1 },
     render: { antialias: true },
-    scene: [BootScene, RideBackgroundScene, RideScene, RideHudScene],
+    scene: [BootScene, RideBackgroundScene, RideScene, RideHudScene, MapScene, JournalScene],
   });
   if (import.meta.env.DEV) window.__game = game;
 }

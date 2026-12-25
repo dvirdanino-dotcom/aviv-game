@@ -1,12 +1,14 @@
 import * as Phaser from 'phaser';
 import { VIEW, fitCamera } from '../view.js';
 import { paintStar } from '../entities/Pickup.js';
+import { paintSticker } from '../ui/StickerArt.js';
+import { paintPhoto } from '../ui/PhotoArt.js';
+import { addText, addButton, heb, Flow } from '../ui/kit.js';
 import { Sound } from '../systems/Sound.js';
 
-const FONT = 'Assistant, sans-serif';
 const BROWN = 0x4a2f27;
 
-// שכבה עליונה: התקדמות, מטבעות, כוכבים, השתקה, רמז ראשון ומסך סיום.
+// שכבה עליונה: התקדמות, מטבעות, כוכבים, בית, השתקה, רמז ראשון ומסך סיום.
 export class RideHudScene extends Phaser.Scene {
   constructor() {
     super('RideHud');
@@ -15,21 +17,37 @@ export class RideHudScene extends Phaser.Scene {
   create() {
     fitCamera(this.cameras.main);
     this.hintLeaving = false;
-    this.starCount = 0;
     const W = VIEW.width;
     const H = VIEW.height;
 
-    this.barX = 74;
-    this.barW = W - 118;
+    this.barX = 116;
+    this.barW = W - 160;
     this.barY = 46;
     this.bar = this.add.graphics();
     this.drawBar(0);
+
+    // כפתור חזרה למפה
+    const home = this.add.graphics();
+    home.fillStyle(0xffffff, 0.88);
+    home.fillCircle(34, 46, 19);
+    home.fillStyle(BROWN);
+    home.fillTriangle(22, 46, 34, 34, 46, 46);
+    home.fillRect(26, 45, 16, 11);
+    home.fillStyle(0xffffff);
+    home.fillRect(31.5, 49, 5, 7);
+    this.add
+      .zone(34, 46, 44, 52)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerup', () => {
+        Sound.tap();
+        Flow.toMap(this);
+      });
 
     // כפתור השתקה
     this.muteIcon = this.add.graphics();
     this.drawMute();
     this.add
-      .zone(34, 46, 60, 60)
+      .zone(80, 46, 44, 52)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         Sound.unlock();
@@ -48,25 +66,27 @@ export class RideHudScene extends Phaser.Scene {
     pill.fillCircle(-17, 0, 10);
     pill.fillStyle(0xffe58a);
     pill.fillCircle(-17, 0, 6.5);
-    this.coinText = this.text(-56, 0, '0', 22, '800', '#4a2f27');
+    this.coinText = addText(this, -56, 0, '0', 22, '800');
     this.coinBox.add([pill, this.coinText]);
 
     this.starIcons = this.add.graphics();
-    this.drawStars(this.starIcons, 30, 88, 13, 0, 0x4a2f27, 0.25);
+    this.drawStars(this.starIcons, 30, 88, 13, 0, BROWN, 0.25);
 
-    this.toast = this.text(W / 2, H * 0.3, '', 30, '800', '#ffffff').setAlpha(0);
+    this.toast = addText(this, W / 2, H * 0.3, '', 28, '800', '#ffffff').setAlpha(0);
     this.toast.setStroke('#ff6f61', 8);
 
     this.hint = this.add.container(W / 2, H - 120);
     const plate = this.add.graphics();
     plate.fillStyle(0xffffff, 0.9);
     plate.fillRoundedRect(-150, -34, 300, 68, 22);
-    const line1 = this.text(0, -12, 'נוגעים במסך כדי לקפוץ', 22, '800', '#4a2f27');
-    const line2 = this.text(0, 14, 'נגיעה ארוכה: קפיצה גבוהה', 17, '700', '#8a5a44');
-    this.hint.add([plate, line1, line2]);
+    this.hint.add([
+      plate,
+      addText(this, 0, -12, 'נוגעים במסך כדי לקפוץ', 22, '800'),
+      addText(this, 0, 14, 'נגיעה ארוכה: קפיצה גבוהה', 17, '700', '#8a5a44'),
+    ]);
     this.tweens.add({ targets: this.hint, y: H - 128, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    this.panel = this.add.container(W / 2, H * 0.34).setVisible(false);
+    this.panel = this.add.container(W / 2, H * 0.36).setVisible(false);
 
     const ev = this.game.events;
     const handlers = {
@@ -81,19 +101,6 @@ export class RideHudScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       for (const [name, fn] of Object.entries(handlers)) ev.off(name, fn);
     });
-  }
-
-  text(x, y, str, size, weight, color) {
-    return this.add
-      .text(x, y, `\u200f${str}\u200f`, {
-        fontFamily: FONT,
-        fontSize: `${size}px`,
-        fontStyle: weight,
-        color,
-        resolution: VIEW.zoom,
-        padding: { x: 6, y: 6 },
-      })
-      .setOrigin(0.5);
   }
 
   drawStars(g, x, y, size, filled, emptyColor, emptyAlpha) {
@@ -111,7 +118,7 @@ export class RideHudScene extends Phaser.Scene {
 
   drawMute() {
     const g = this.muteIcon;
-    const x = 34;
+    const x = 80;
     const y = 46;
     g.clear();
     g.fillStyle(0xffffff, 0.88);
@@ -152,22 +159,21 @@ export class RideHudScene extends Phaser.Scene {
   }
 
   setCoins(n) {
-    this.coinText.setText(`\u200f${n}\u200f`);
+    this.coinText.setText(heb(String(n)));
     this.coinBox.setScale(1.18);
     this.tweens.add({ targets: this.coinBox, scale: 1, duration: 160, ease: 'Quad.Out' });
   }
 
   setStars(n) {
-    this.starCount = n;
-    this.drawStars(this.starIcons, 30, 88, 13, n, 0x4a2f27, 0.25);
+    this.drawStars(this.starIcons, 30, 88, 13, n, BROWN, 0.25);
     this.showToast('כוכב!');
   }
 
   showToast(msg) {
     this.tweens.killTweensOf(this.toast);
-    this.toast.setText(`\u200f${msg}\u200f`).setAlpha(1).setScale(0.5).setY(VIEW.height * 0.3);
+    this.toast.setText(heb(msg)).setAlpha(1).setScale(0.5).setY(VIEW.height * 0.3);
     this.tweens.add({ targets: this.toast, scale: 1, duration: 220, ease: 'Back.Out' });
-    this.tweens.add({ targets: this.toast, alpha: 0, y: VIEW.height * 0.26, duration: 400, delay: 900 });
+    this.tweens.add({ targets: this.toast, alpha: 0, y: VIEW.height * 0.26, duration: 400, delay: 1100 });
   }
 
   hideHint() {
@@ -180,46 +186,47 @@ export class RideHudScene extends Phaser.Scene {
     this.hint.setVisible(false);
     const p = this.panel;
     p.removeAll(true);
+    const tall = result.nextId ? 452 : 388;
     const card = this.add.graphics();
     card.fillStyle(BROWN, 0.18);
-    const tall = result.nextId ? 364 : 300;
     card.fillRoundedRect(-146, -142, 300, tall, 30);
     card.fillStyle(0xffffff, 0.97);
     card.fillRoundedRect(-150, -150, 300, tall, 30);
-    const title = this.text(0, -108, 'כל הכבוד!', 38, '800', '#ff6f61');
     const stars = this.add.graphics();
-    this.drawStars(stars, -52, -52, 22, result.stars, 0x4a2f27, 0.15);
-    const coins = this.text(0, 2, `אספת ${result.coins} מטבעות`, 22, '800', '#4a2f27');
+    this.drawStars(stars, -52, -58, 22, result.stars, BROWN, 0.15);
     const bestLine = result.record ? 'שיא חדש!' : `השיא שלך: ${result.best}`;
-    const best = this.text(0, 32, bestLine, 17, '700', result.record ? '#178f86' : '#8a5a44');
-    const btn = this.add.graphics();
-    btn.fillStyle(0x178f86);
-    btn.fillRoundedRect(-110, 70, 220, 56, 28);
-    btn.fillStyle(0x25b8ac);
-    btn.fillRoundedRect(-110, 66, 220, 56, 28);
-    const btnText = this.text(0, 94, 'לרכוב שוב', 24, '800', '#ffffff');
-    const zone = this.add.zone(0, 96, 240, 60).setInteractive({ useHandCursor: true });
-    zone.on('pointerup', () => this.restart());
-    p.add([card, title, stars, coins, best, btn, btnText, zone]);
+
+    // מה נכנס ליומן במסלול הזה
+    const finds = this.add.graphics();
+    finds.fillStyle(0xfff6e3);
+    finds.fillRoundedRect(-126, 46, 252, 84, 18);
+    paintSticker(finds, result.stickerId, -62, 88, 0.95, !result.hasSticker);
+    paintPhoto(finds, 20, 56, 86, 64, result.photo, !result.hasPhoto);
+    const items = [
+      card,
+      addText(this, 0, -112, 'כל הכבוד!', 36, '800', '#ff6f61'),
+      stars,
+      addText(this, 0, -8, `אספת ${result.coins} מטבעות`, 22, '800'),
+      addText(this, 0, 20, bestLine, 16, '700', result.record ? '#178f86' : '#8a5a44'),
+      finds,
+    ];
+    if (!result.hasSticker) items.push(addText(this, -62, 88, '?', 26, '800', '#b9a48f'));
+
+    let y = 170;
     if (result.nextId) {
-      const btn2 = this.add.graphics();
-      btn2.fillStyle(0xe2574c);
-      btn2.fillRoundedRect(-110, 138, 220, 56, 28);
-      btn2.fillStyle(0xff6f61);
-      btn2.fillRoundedRect(-110, 134, 220, 56, 28);
-      const label = result.isLast ? 'למסלול הראשון' : 'למסלול הבא';
-      const btn2Text = this.text(0, 162, label, 24, '800', '#ffffff');
-      const zone2 = this.add.zone(0, 164, 240, 60).setInteractive({ useHandCursor: true });
-      zone2.on('pointerup', () => this.restart(result.nextId));
-      p.add([btn2, btn2Text, zone2]);
+      items.push(addButton(this, 0, y, 232, 54, 'למסלול הבא', 0xff6f61, 0xe2574c, () => this.go(() => Flow.toRide(this, result.nextId))));
+      y += 66;
     }
+    items.push(addButton(this, -62, y, 112, 50, 'שוב', 0x25b8ac, 0x178f86, () => this.go(() => Flow.toRide(this)), 21));
+    items.push(addButton(this, 62, y, 112, 50, 'למפה', 0x25b8ac, 0x178f86, () => this.go(() => Flow.toMap(this)), 21));
+    p.add(items);
     p.setVisible(true).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: p, scale: 1, alpha: 1, duration: 420, delay: 700, ease: 'Back.Out' });
   }
 
-  restart(trackId) {
+  go(action) {
     if (!this.panel.visible || this.panel.alpha < 1) return;
-    this.scene.get('Ride').scene.restart(trackId ? { trackId } : undefined);
-    this.scene.restart();
+    Sound.tap();
+    action();
   }
 }

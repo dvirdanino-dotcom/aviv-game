@@ -7,8 +7,7 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     this.scene.launch('RideBackground');
-    this.scene.launch('Ride');
-    this.scene.launch('RideHud');
+    this.scene.launch('Map');
     this.scene.stop();
   }
 }

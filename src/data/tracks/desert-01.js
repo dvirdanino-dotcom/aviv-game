@@ -5,15 +5,18 @@
 //   cactus (קקטוס, גודל s או l), tumbleweed (שיח מתגלגל), wind (דחיפת רוח), finish (קו סיום)
 //   coins (שורת מטבעות: n כמות, gap רווח, lift גובה מעל הקרקע, arc גובה הקשת)
 //   star (כוכב: lift גובה מעל הקרקע)
+//   sticker (המדבקה הנסתרת של המסלול: lift גובה מעל הקרקע), photo (נקודת צילום נוף)
 export default {
   id: 'desert-01',
   name: 'שביל הדיונות',
   world: 'desert',
+  sticker: 'fox',
+  photo: { title: 'שקיעה על הדיונות', sky: 'sunset', seed: 3 },
   segments: [
     { flat: 460, items: [{ type: 'coins', at: 230, n: 5 }] },
     { dune: 380, h: 40, items: [{ type: 'coins', at: 90, n: 6 }] },
     { flat: 440, items: [{ type: 'cactus', at: 300, size: 's' }, { type: 'coins', at: 249, n: 4, gap: 34, lift: 44, arc: 46 }] },
-    { down: 560, drop: 150, items: [{ type: 'coins', at: 100, n: 8, gap: 46 }] },
+    { down: 560, drop: 150, items: [{ type: 'photo', at: 30 }, { type: 'coins', at: 100, n: 8, gap: 46 }] },
     { ramp: 130, h: 40 },
     { flat: 420, items: [{ type: 'coins', at: 20, n: 5, gap: 44, lift: 62, arc: 30 }] },
     { up: 380, rise: 60, items: [{ type: 'coins', at: 120, n: 4, gap: 40 }] },
@@ -28,6 +31,7 @@ export default {
     { flat: 520, items: [{ type: 'coins', at: 30, n: 6, gap: 56, lift: 80, arc: 40 }] },
     { flat: 380, items: [{ type: 'tumbleweed', at: 320 }] },
     { up: 460, rise: 100, items: [{ type: 'coins', at: 80, n: 6, gap: 42 }] },
+    { flat: 560, items: [{ type: 'sticker', at: 270, lift: 165 }] },
     { flat: 440, items: [{ type: 'cactus', at: 220, size: 'l' }, { type: 'coins', at: 160, n: 5, gap: 30, lift: 84, arc: 46 }] },
     { flat: 260 },
     { gap: 130 },
